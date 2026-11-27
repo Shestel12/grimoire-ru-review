@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сверка перевода гримуара</title>
+<style>
+  :root {
+    --bg: #f7f5f0; --surface: #ffffff; --text: #1f1d1a; --muted: #6b665d; --border: #e2ddd3;
+    --accent: #2f5d50; --code-bg: #f0ece4;
+    --a: #b3261e; --a-bg: #fbe9e7;
+    --b: #9a5b00; --b-bg: #fdf0dc;
+    --c: #2b5c9e; --c-bg: #e6eef9;
+    --ok: #2e7d4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161514; --surface: #1f1e1c; --text: #ebe7df; --muted: #a39d92; --border: #34312d;
+      --accent: #7fbfa9; --code-bg: #2a2825;
+      --a: #f28b82; --a-bg: #3a1f1d; --b: #f2b866; --b-bg: #3a2c17;
+      --c: #8ab4f8; --c-bg: #1c2a3d; --ok: #81c995;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161514; --surface: #1f1e1c; --text: #ebe7df; --muted: #a39d92; --border: #34312d;
+    --accent: #7fbfa9; --code-bg: #2a2825;
+    --a: #f28b82; --a-bg: #3a1f1d; --b: #f2b866; --b-bg: #3a2c17;
+    --c: #8ab4f8; --c-bg: #1c2a3d; --ok: #81c995;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  header h1 { margin: 0 0 4px; font-size: 1.75rem; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); }
+  .files { margin-top: 10px; font-size: .9rem; color: var(--muted); }
+  code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .88em;
+    background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 24px 0; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+    cursor: pointer; text-align: left; color: inherit; font: inherit; border-left-width: 5px; }
+  .stat:hover { filter: brightness(0.98); }
+  .stat .n { font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
+  .stat .l { font-size: .85rem; color: var(--muted); }
+  .stat.A { border-left-color: var(--a); } .stat.A .n { color: var(--a); }
+  .stat.B { border-left-color: var(--b); } .stat.B .n { color: var(--b); }
+  .stat.C { border-left-color: var(--c); } .stat.C .n { color: var(--c); }
+  .stat.active { outline: 2px solid var(--accent); }
+  .toolbar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0;
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border); }
+  .toolbar input[type="search"] { flex: 1 1 260px; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font: inherit; }
+  .toolbar button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font: inherit; cursor: pointer; }
+  .toolbar .count { color: var(--muted); font-size: .9rem; }
+  section { margin-top: 32px; }
+  section h2 { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; margin: 0 0 4px; }
+  section > p.sub { margin: 0 0 14px; color: var(--muted); }
+  .tag { font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing: .03em; }
+  .tag.A { color: var(--a); background: var(--a-bg); } .tag.B { color: var(--b); background: var(--b-bg); }
+  .tag.C { color: var(--c); background: var(--c-bg); }
+  .item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 10px; display: grid; grid-template-columns: 80px 1fr; gap: 4px 14px; }
+  .item .pg { font-weight: 700; color: var(--muted); font-size: .9rem; padding-top: 2px; }
+  .item .title { font-weight: 600; }
+  .item .body { grid-column: 2; }
+  .item .fix { grid-column: 2; margin-top: 4px; font-size: .93rem; }
+  .item .fix b { color: var(--ok); }
+  .cmp { grid-column: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .cmp div { background: var(--code-bg); border-radius: 6px; padding: 6px 10px; font-size: .9rem; }
+  .cmp div span { display: block; font-size: .72rem; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
+  mark { background: transparent; color: var(--a); font-weight: 700; }
+  .hidden { display: none !important; }
+  @media (max-width: 640px) {
+    .item { grid-template-columns: 1fr; }
+    .item .body, .item .fix, .cmp { grid-column: 1; }
+    .cmp { grid-template-columns: 1fr; }
+  }
+  @media print { .toolbar, .stats { display: none !important; } .item { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Аркхэмский гримуар: сверка перевода</h1>
+  <p>Сравнение русской версии <b>ru1.1</b> с английской <b>v1.1</b></p>
+  <div class="files">RU: <code>AHC_Grimoire.pdf</code> (48 стр.) · EN: <code>Arkham Horror - Grimoire_v1.1.pdf</code> (48 стр.) · Номера страниц указаны по тому PDF, который назван в пункте.</div>
+</header>
+
+<div class="stats" id="stats">
+  <button class="stat A" data-filter="A"><div class="n" data-count="A">0</div><div class="l">A · Ошибки в правилах и смысле</div></button>
+  <button class="stat B" data-filter="B"><div class="n" data-count="B">0</div><div class="l">B · Пропуски и добавления</div></button>
+  <button class="stat C" data-filter="C"><div class="n" data-count="C">0</div><div class="l">C · Опечатки и единообразие</div></button>
+</div>
+
+<div class="toolbar">
+  <input id="q" type="search" placeholder="Поиск (например, «рассудок», «стр. 22», «исправления»)…" aria-label="Поиск по пунктам">
+  <button id="theme" title="Светлая/тёмная тема">◐ Тема</button>
+  <span class="count" id="count"></span>
+</div>
+
+<!-- ============ A ============ -->
+<section data-cat="A">
+  <h2><span class="tag A">A</span> Ошибки в правилах и смысле</h2>
+  <p class="sub">Эти ошибки меняют то, как играется игра.</p>
+
+  <div class="item" data-cat="A">
+    <div class="pg">RU стр. 22</div>
+    <div class="title">«Убитые, сошедшие с ума и сожранные сыщики»: ментальные травмы сравниваются со здоровьем</div>
+    <div class="cmp"><div><span>EN</span>mental trauma equal to or higher than their printed <b>sanity</b></div>
+      <div><span>RU</span>Если число ментальных травм сыщика сравнялось с его значением <mark>здоровья</mark>…</div></div>
+    <div class="fix"><b>Исправление:</b> «…с его напечатанным значением <b>рассудка</b>…»</div>
+  </div>
+
+  <div class="item" data-cat="A">
+    <div class="pg">RU стр. 19</div>
+    <div class="title">«Рассудок и ужас»: поражение актива сравнивается со «значением ужаса»</div>
+    <div class="cmp"><div><span>EN</span>If an asset has horror on it equal to or greater than its <b>sanity</b> value</div>
+      <div><span>RU</span>Если количество ужаса на карте актива равно его значению <mark>ужаса</mark></div></div>
+    <div class="fix"><b>Исправление:</b> «…равно его значению <b>рассудка</b>»</div>
+  </div>
+
+  <div class="item" data-cat="A">
+    <div class="pg">RU стр. 24</div>
+    <div class="title">«Цена», последний пункт: правило расширено на обязательные свойства</div>
+    <div class="cmp"><div><span>EN</span>…when a <b>mandatory instruction</b> (such as in the campaign guide, or on the back of an act or agenda card) requires…</div>
+      <div><span>RU</span>…по требованию <mark>обязательного свойства</mark> или особого предписания…</div></div>
+    <div class="fix"><b>Исправление:</b> убрать «обязательного свойства» — между FAQ 2.4 и 2.5 (и во второй главе) это правило изменили (в основном из-за того, как оно ломало игру с Амандой + «Цель оправдывает средства»).</div>
+  </div>
+
+  <div class="item" data-cat="A">
+    <div class="pg">RU стр. 37</div>
+    <div class="title">«Эпический режим кампании»: пропущено «сожран»</div>
+    <div class="body">EN: "if that investigator is killed, driven insane, <b>or devoured</b>". RU: «если этот сыщик был убит или сошёл с ума».</div>
+    <div class="fix"><b>Исправление:</b> добавить «или сожран».</div>
+  </div>
+
+  <div class="item" data-cat="A">
+    <div class="pg">RU стр. 24</div>
+    <div class="title">«Цена»: пропущено уточнение «with a target» (незначительно)</div>
+    <div class="body">EN: "An ability <b>with a target</b> cannot be initiated…". RU: «Свойство нельзя активировать… если розыгрыш его эффекта никак не повлияет на цель».</div>
+    <div class="fix"><b>Исправление:</b> «Свойство, у которого есть цель, нельзя активировать…»</div>
+  </div>
+</section>
+
+<!-- ============ B ============ -->
+<section data-cat="B">
+  <h2><span class="tag B">B</span> Пропуски и добавления</h2>
+  <p class="sub">Текст есть в одной версии, но отсутствует в другой. Нужно подтвердить, что так задумано.</p>
+
+  <div class="item" data-cat="B">
+    <div class="pg">RU стр. 45<br>EN стр. 46</div>
+    <div class="title">Пропущены абзац о «The Witching Hour» и раздел «Legacy Encounter Sets»</div>
+    <div class="body">Английский раздел «Exceptions» заканчивается абзацем о том, что сценарий <i>The Witching Hour</i> нельзя сыграть с заменами (локации Arkham Woods доступны в формате print-and-play). За ним идёт целый раздел <b>Legacy Encounter Sets</b> со ссылкой на файлы print-and-play. В русской версии нет ни того, ни другого.</div>
+  </div>
+
+  <div class="item" data-cat="B">
+    <div class="pg">RU стр. 41</div>
+    <div class="title">«Исправления карт»: нет 2 из 7 английских исправлений</div>
+    <div class="body">Отсутствуют исправления для <b>Scrape By (82)</b> "You succeed at that skill test by 0 instead." и <b>Decoy Trap (12)</b> "Evade that enemy. You get +1 skill value for this evasion." Это допустимо, только если русские карты сразу напечатаны с исправленным текстом.</div>
+  </div>
+</section>
+
+<!-- ============ C ============ -->
+<section data-cat="C">
+  <h2><span class="tag C">C</span> Опечатки и единообразие</h2>
+  <p class="sub">Орфография, пунктуация и терминология в русском тексте.</p>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 10</div><div class="title">Латинская буква в русском тексте</div>
+    <div class="body">«свойства <mark>c</mark> текстом «как будто»»: латинская <code>c</code> вместо кириллической <code>с</code>. Из-за этого не работает поиск по тексту.</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 4</div><div class="title">«Быстрый»: двойная точка</div>
+    <div class="body">«…во время окна игрока в этот промежуток<mark>..</mark> См. …»</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 9, 44</div><div class="title">Пробел перед точкой</div>
+    <div class="body">Стр. 9: «…и «Цена» на стр. 24<mark> .</mark>» · стр. 44: «Ужас Аркхэма<mark> .</mark> Второй сезон»</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 42</div><div class="title">Пробел перед закрывающей кавычкой; положение значка</div>
+    <div class="body">«…базового набора карточной игры «Ужас Аркхэма<mark> »</mark>» (видимый пробел, значка нет). В двух других пунктах значок базового набора стоит <i>внутри</i> кавычек: «Ужас Аркхэма [значок]».</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 6</div><div class="title">«Восполнить»: неверная форма глагола (×2)</div>
+    <div class="body">«пока не <mark>достигните</mark>» → «достигнете».</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 22</div><div class="title">«Типы карт»: согласование</div>
+    <div class="body">«карты…, которые считаются картами игроков, пока <mark>находится</mark> в колоде держателя» → «находятся».</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 34</div><div class="title">Обозначения на картах, п. 4: пропущен предлог</div>
+    <div class="body">«Класс, <mark>которому</mark> относится карта» → «к которому».</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 12</div><div class="title">«Модификаторы», пример: запись вычислений</div>
+    <div class="body">«базовое значение <mark>4−8</mark> от жетона хаоса, <mark>+ 2</mark> от…» → «базовое значение 4, −8 от жетона хаоса, +2 от…».</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 43</div><div class="title">«Дар Афины»: пропущена запятая</div>
+    <div class="body">«В каждой игре<mark>,</mark> когда вы впервые вытягиваете…»</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">стр. 5, 15, 17, 36</div><div class="title">Непоследовательное употребление ё</div>
+    <div class="body">«на победном счету» (стр. 5, 15, 17, 36) и «на победном счёту» (стр. 36);</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 8</div><div class="title">«Жетоны хаоса»: разнобой в заглавных буквах</div>
+    <div class="body">«Череп…, культист…, скрижаль…, Старец».</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 28, 29, 30</div><div class="title">Разнобой в формулировках структуры раунда</div>
+    <div class="body">Стр. 28: «<mark>Передвинуться</mark> в связанную локацию», а на стр. 4 и 46 — «Переместиться…» · стр. 29, шаг 3.4: «Этот шаг <mark>означает</mark> конец», а везде — «отмечает»</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 39, 42</div><div class="title">Повторяющийся заголовок</div>
+    <div class="body">Заголовок «Актуальная, ограниченная и неограниченная среда» используется дважды. В EN это два разных заголовка ("Deckbuilding Environments" и "Current, Legacy, and Limited Environments").</div></div>
+
+  <div class="item" data-cat="C"><div class="pg">RU стр. 2, 39, 40</div><div class="title">Стилистические предложения</div>
+    <div class="body">Стр. 2: «упорядоченный <mark>в алфавитном порядке</mark>» — тавтология → «упорядоченный по алфавиту» · стр. 39: «у некоторых карт <mark>сыщиков</mark>» → «карт игроков» (в EN "player cards")</div></div>
+</section>
+
+</div>
+
+<script>
+(function () {
+  var items = Array.prototype.slice.call(document.querySelectorAll('.item'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section[data-cat]'));
+  var q = document.getElementById('q'), countEl = document.getElementById('count');
+  var activeCat = null;
+
+  var counts = {};
+  items.forEach(function (it) { counts[it.dataset.cat] = (counts[it.dataset.cat] || 0) + 1; });
+  document.querySelectorAll('[data-count]').forEach(function (el) {
+    el.textContent = counts[el.dataset.count] || 0;
+  });
+
+  function apply() {
+    var term = q.value.trim().toLowerCase().replace(/ё/g, 'е');
+    var shown = 0;
+    items.forEach(function (it) {
+      var text = it.textContent.toLowerCase().replace(/ё/g, 'е');
+      var ok = (!activeCat || it.dataset.cat === activeCat) && (!term || text.indexOf(term) !== -1);
+      it.classList.toggle('hidden', !ok);
+      if (ok) shown++;
+    });
+    sections.forEach(function (s) {
+      s.classList.toggle('hidden', !s.querySelector('.item:not(.hidden)'));
+    });
+    document.querySelectorAll('.stat').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.filter === activeCat);
+    });
+    countEl.textContent = 'показано: ' + shown + ' из ' + items.length;
+  }
+
+  document.querySelectorAll('.stat').forEach(function (b) {
+    b.addEventListener('click', function () {
+      activeCat = activeCat === b.dataset.filter ? null : b.dataset.filter;
+      apply();
+    });
+  });
+  q.addEventListener('input', apply);
+
+  var root = document.documentElement, key = 'grimoire-review-theme';
+  try { var saved = localStorage.getItem(key); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
+  document.getElementById('theme').addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') === 'dark' ||
+      (!root.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var next = dark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem(key, next); } catch (e) {}
+  });
+
+  apply();
+})();
+</script>
+</body>
+</html>
